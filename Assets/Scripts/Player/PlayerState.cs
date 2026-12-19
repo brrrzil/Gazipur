@@ -51,7 +51,7 @@ public class PlayerState : MonoBehaviour
         {
             yield return new WaitForSeconds(1);
 
-            if (_data.gameMode != EnumData.GameMode.outdors)
+            if (_data.gameMode != EnumData.GameMode.outdoors)
                 continue;
 
             _info.hunger -= _hungerPerSecond;

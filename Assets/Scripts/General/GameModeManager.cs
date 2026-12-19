@@ -6,7 +6,7 @@ using static EnumData;
 
 public class GameModeManager : MonoBehaviour
 {
-    public UnityEvent<bool> OnOutdors = new UnityEvent<bool>();
+    public UnityEvent<bool> OnOutdoors = new UnityEvent<bool>();
     public UnityEvent<bool> OnTrade = new UnityEvent<bool>();
     public UnityEvent<bool> OnInventory = new UnityEvent<bool>();
     public UnityEvent<bool> OnCraft = new UnityEvent<bool>();
@@ -59,7 +59,7 @@ public class GameModeManager : MonoBehaviour
         Time.timeScale = 1;
         _mods = new Dictionary<GameMode, UnityEvent<bool>>
         {
-            [GameMode.outdors] = OnOutdors,
+            [GameMode.outdoors] = OnOutdoors,
             [GameMode.trade] = OnTrade,
             [GameMode.inventory] = OnInventory,
             [GameMode.craft] = OnCraft,
@@ -79,7 +79,7 @@ public class GameModeManager : MonoBehaviour
             // skip the ending by mashing Esc.
             if (_data.gameMode == GameMode.cutscene) return;
 
-            if (_data.gameMode == GameMode.outdors)
+            if (_data.gameMode == GameMode.outdoors)
             {
                 // Open the pause menu.
                 ChangeMode(GameMode.menu);
@@ -133,7 +133,7 @@ public class GameModeManager : MonoBehaviour
             case GameMode.win:
                 _sounds.SwitchToWinBackground();
                 break;
-            case GameMode.outdors:
+            case GameMode.outdoors:
                 // Возвращаем игровую музыку только если выходим не из меню
                 // (меню обрабатывается отдельно в OnEsc)
                 if (PreviousMode != GameMode.menu)
@@ -147,6 +147,6 @@ public class GameModeManager : MonoBehaviour
     public void OutDors()
     {
         Time.timeScale = 1;
-        ChangeMode(GameMode.outdors);
+        ChangeMode(GameMode.outdoors);
     }
 }

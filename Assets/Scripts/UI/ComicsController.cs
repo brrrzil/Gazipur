@@ -231,7 +231,7 @@ public class ComicsController : MonoBehaviour
         // mode to dialog after the dialog actually opens. This avoids a
         // flicker where the player is briefly in dialog mode with no dialog
         // UI yet (the dialog UI initialises after ChangeMode is called).
-        if (_modManager != null) _modManager.ChangeMode(EnumData.GameMode.outdors);
+        if (_modManager != null) _modManager.ChangeMode(EnumData.GameMode.outdoors);
 
         _onComicsFinished?.Invoke();
     }

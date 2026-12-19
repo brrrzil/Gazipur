@@ -6,45 +6,45 @@ using Zenject;
 using static EnumData;
 
 /// <summary>
-/// Runs a scripted cutscene (Timeline / PlayableDirector) and guarantees
-/// the world looks exactly the way it did before the sequence started.
+/// Проигрывает заскриптованную катсцену (Timeline / PlayableDirector)
+/// и гарантирует, что мир после неё выглядит ровно так же, как до начала.
 ///
-/// What it does:
-///  1. Snapshots the state of every object listed in _restoreTargets
-///     (active state, transform, animator state).
-///  2. Switches the game into GameMode.cutscene — the player is locked
-///     (no walk / no look) but the clock keeps running so Timeline and
-///     DOTween can animate. The cursor is hidden for the duration.
-///  3. Plays the Timeline.
-///  4. When the Timeline ends, restores the snapshot and switches back
-///     to the requested mode, then fires _onFinished.
+/// Что делает:
+///  1. Снимает снимок состояния каждого объекта из _restoreTargets
+///     (активность, трансформ, состояние аниматора).
+///  2. Переключает игру в GameMode.cutscene — игрок заблокирован
+///     (не ходит / не вертит камерой), но время идёт, чтобы Timeline
+///     и DOTween могли анимировать. Курсор на это время скрывается.
+///  3. Проигрывает Timeline.
+///  4. По окончании Timeline восстанавливает снимок, переключает режим
+///     на заданный и вызывает _onFinished.
 ///
-/// Why the explicit snapshot: Timeline restores the state of properties
-/// it animated through Animation Tracks, but custom tracks (anything
-/// that toggles a GameObject or writes a field from script) are not
-/// rolled back automatically. Snapshotting every affected object up
-/// front means "exit the cutscene" is a single deterministic operation
-/// instead of "hope every track cleaned up after itself".
+/// Зачем явный снимок: Timeline откатывает состояние свойств, которые
+/// анимировал через Animation Tracks, но кастомные треки (всё, что
+/// переключает GameObject или пишет поле из скрипта) автоматически
+/// не откатываются. Снимок всех затронутых объектов заранее делает
+/// «выход из катсцены» одной детерминированной операцией вместо
+/// «надеемся, что каждый трек убрал за собой».
 /// </summary>
 public class CutsceneController : MonoBehaviour
 {
     [Header("Timeline")]
-    [Tooltip("The PlayableDirector that holds the cutscene Timeline asset.")]
+    [Tooltip("PlayableDirector, содержащий ассет Timeline для катсцены.")]
     [SerializeField] private PlayableDirector _director;
 
-    [Header("State restore")]
-    [Tooltip("Objects whose state is snapshotted before the cutscene and restored after it. Add every GameObject the Timeline moves, shows/hides or re-animates.")]
+    [Header("Восстановление состояния")]
+    [Tooltip("Объекты, состояние которых снимается до катсцены и восстанавливается после. Добавь каждый GameObject, который Timeline двигает, показывает/прячет или переанимирует.")]
     [SerializeField] private GameObject[] _restoreTargets;
 
-    [Header("Flow")]
-    [Tooltip("Game mode to return to when the cutscene ends.")]
-    [SerializeField] private GameMode _modeOnFinish = GameMode.outdors;
-    [Tooltip("Invoked after the state has been restored and the mode has been switched back.")]
+    [Header("Поток")]
+    [Tooltip("Игровой режим, в который нужно вернуться по окончании катсцены.")]
+    [SerializeField] private GameMode _modeOnFinish = GameMode.outdoors;
+    [Tooltip("Вызывается после восстановления состояния и переключения режима обратно.")]
     [SerializeField] private UnityEvent _onFinished;
 
     [Inject] private GameModeManager _gameMode;
 
-    // Snapshot of one object's state.
+    // Снимок состояния одного объекта.
     private class Snapshot
     {
         public GameObject Go;
@@ -62,7 +62,7 @@ public class CutsceneController : MonoBehaviour
     private bool _cursorWasVisible;
     private CursorLockMode _cursorLockState;
 
-    /// <summary>True while a cutscene is playing.</summary>
+    /// <summary>True, пока катсцена проигрывается.</summary>
     public bool IsPlaying => _playing;
 
     private void Awake()
@@ -70,32 +70,42 @@ public class CutsceneController : MonoBehaviour
         if (_director != null) _director.stopped += OnDirectorStopped;
     }
 
+    private void Update()
+    {
+        if (!_playing) return;
+        if (_director == null || !_director.playableGraph.IsValid() || !_director.playableGraph.IsPlaying())
+        {
+            Finish();
+        }
+    }
+
     private void OnDestroy()
     {
         if (_director != null) _director.stopped -= OnDirectorStopped;
+        if (_playing) Finish();
     }
 
     /// <summary>
-    /// Start the cutscene. Safe to call twice - the second call is
-    /// ignored while a sequence is already running.
+    /// Запустить катсцену. Безопасно вызывать дважды — второй вызов
+    /// игнорируется, пока последовательность уже идёт.
     /// </summary>
     public void Play()
     {
         if (_playing) return;
         if (_director == null || _director.playableAsset == null)
         {
-            Debug.LogWarning("CutsceneController: no Timeline assigned, nothing to play.");
+            Debug.LogWarning("CutsceneController: Timeline не назначен, нечего проигрывать.");
             return;
         }
 
         _playing = true;
         CaptureState();
 
-        Debug.Log($"[Cutscene] playing '{_director.playableAsset.name}' " +
-                  $"({(_restoreTargets != null ? _restoreTargets.Length : 0)} restore targets, " +
-                  $"mode on finish: {_modeOnFinish})");
+        Debug.Log($"[Катсцена] проигрывается '{_director.playableAsset.name}' " +
+                  $"({(_restoreTargets != null ? _restoreTargets.Length : 0)} целей восстановления, " +
+                  $"режим по окончании: {_modeOnFinish})");
 
-        // Remember the cursor so we can put it back exactly as it was.
+        // Запоминаем курсор, чтобы вернуть его точно как было.
         _cursorWasVisible = Cursor.visible;
         _cursorLockState = Cursor.lockState;
         Cursor.lockState = CursorLockMode.Locked;
@@ -108,15 +118,15 @@ public class CutsceneController : MonoBehaviour
     }
 
     /// <summary>
-    /// Stop the cutscene early, restore the world and fire _onFinished.
-    /// Used by a "skip" button if you want one.
+    /// Досрочно остановить катсцену, восстановить мир и вызвать _onFinished.
+    /// Используется кнопкой «пропустить», если она нужна.
     /// </summary>
     public void Stop()
     {
         if (!_playing) return;
         if (_director != null) _director.Stop();
-        // OnDirectorStopped handles the restore; but if the director
-        // wasn't playing, stopped won't fire, so finish manually.
+        // OnDirectorStopped выполняет восстановление; но если директор
+        // не проигрывал, stopped не выстрелит — завершаем вручную.
         if (_playing) Finish();
     }
 
@@ -127,6 +137,10 @@ public class CutsceneController : MonoBehaviour
 
     private void Finish()
     {
+        Debug.Log($"[Катсцена] Finish, _gameMode = {(_gameMode == null ? "NULL" : _gameMode.GetType().Name)}, modeOnFinish = {_modeOnFinish}");
+        if (_gameMode != null) _gameMode.ChangeMode(_modeOnFinish);
+        Debug.Log($"[Катсцена] ChangeMode вызван");
+
         if (!_playing) return;
         _playing = false;
 
@@ -172,18 +186,22 @@ public class CutsceneController : MonoBehaviour
             }
 
             _snapshots.Add(snap);
+
+            Debug.Log($"[Снимок] {go.name}: active={snap.ActiveSelf}, pos={snap.Position}, animator={(animator != null)}");
+
         }
     }
 
     private void RestoreState()
     {
+        Debug.Log("RestoreState() called");
         for (int i = 0; i < _snapshots.Count; i++)
         {
             var s = _snapshots[i];
             if (s.Go == null) continue;
 
-            // Restore the active state first: a deactivated object
-            // can't have its transform or animator touched reliably.
+            // Сначала восстанавливаем активность: у деактивированного объекта
+            // нельзя надёжно трогать трансформ или аниматор.
             if (s.Go.activeSelf != s.ActiveSelf) s.Go.SetActive(s.ActiveSelf);
 
             var t = s.Go.transform;

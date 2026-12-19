@@ -4,7 +4,7 @@ public static class EnumData
 {
     public enum GameMode
     {
-        outdors,
+        outdoors,
         trade,
         inventory,
         dialog,

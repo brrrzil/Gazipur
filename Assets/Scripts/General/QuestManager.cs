@@ -52,7 +52,7 @@ public class QuestManager : MonoBehaviour
         _inventory.onTakeItem += i =>
         {
             if (_isStartFind && QuestsState[Quests.filter] == 0
-            && _data.gameMode == GameMode.outdors && !(i.ItemPrefab is FilterPart))
+            && _data.gameMode == GameMode.outdoors && !(i.ItemPrefab is FilterPart))
             {
                 QuestsState[Quests.filter] = 1;
                 _filterPanel.SetActive(true);
@@ -80,7 +80,7 @@ public class QuestManager : MonoBehaviour
     {
         _dialog.Remarks.StartRemark(RemarksType.closeBlueprint);
         _filterPanel.SetActive(false);
-        _mode.ChangeMode(GameMode.outdors);
+        _mode.ChangeMode(GameMode.outdoors);
     }
     public void HealMother(bool isHeal)
     {

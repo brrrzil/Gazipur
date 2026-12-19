@@ -42,7 +42,7 @@ public class DialogManager : MonoBehaviour
         // Editor so the dialog starts when the player dismisses the comics.
         _modManager.onChangeMode += m =>
         {
-            if (m == GameMode.outdors)
+            if (m == GameMode.outdoors)
             {
                 _curQuestClip = null;
                 if (_speaker != null) _speaker.Stop();
@@ -152,7 +152,7 @@ public class DialogManager : MonoBehaviour
                     // End-of-dialog branch. The mode change triggers
                     // _speaker.Stop() via the onChangeMode handler above, so
                     // we just need to play the answer voice after that.
-                    _modManager.ChangeMode(GameMode.outdors);
+                    _modManager.ChangeMode(GameMode.outdoors);
                     if (_voiceSequence != null)
                         StopCoroutine(_voiceSequence);
                     if (iteraton.Answer[idx].answerVoice)

@@ -36,13 +36,13 @@ public class Inventory : MonoBehaviour
         HaveTools = new HashSet<ToolsType>();
         _control.OnOpenInventory += () =>
         {
-            if(_data.gameMode == GameMode.outdors && !_isOpen)
+            if(_data.gameMode == GameMode.outdoors && !_isOpen)
             {
                 _gameMode.ChangeMode(GameMode.inventory);
             }
             else if(_data.gameMode == GameMode.inventory && _isOpen)
             {
-                _gameMode.ChangeMode(GameMode.outdors);
+                _gameMode.ChangeMode(GameMode.outdoors);
             }                 
         };
         _control.OnFastSlotUse += UseFastSlot;
